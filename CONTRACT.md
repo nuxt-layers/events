@@ -185,7 +185,7 @@ interface EventsBindings {
   notices?: { request(c: CallContext, notice: NoticeRequest): Call<{ accepted: boolean }> }
   connectors?: ConnectorPort
   constraints?: { check(c: CallContext, input: { scope: Scope; action: 'retain'|'dispose'|'disclose'|'process'; subject: Ref }): Call<{ outcome: 'allow'|'refuse'|'unknown'; rules: readonly Ref[] }> }
-  content?: { verify(c: CallContext, input: { scope: Scope; markup: string; digest: string }): Call<{ safe: boolean; verdict: Ref; validUntil: Instant }> }
+  content?: { verify(c: CallContext, input: { scope: Scope; subject: Ref; audience: 'private'|'restricted'|'public'; markup: string; digest: string }): Call<{ safe: boolean; verdict: Ref; validUntil: Instant }> }
   media?: { verify(c: CallContext, input: { scope: Scope; file: Ref }): Call<{ usable: boolean; validUntil: Instant }> }
   cache?: CacheHandle                                                   // Caching's published type, namespace `events.display`
 }
@@ -251,6 +251,8 @@ interface ConnectorPort {
 ```
 
 `EventsAuditFact` and `EventsDiagnostic` are defined under [Accountable evidence](#accountable-evidence) and [Diagnostics](#diagnostics). `PgPool` is the `pg` pool type; `ClockInstance`, `UuidResult`, `UuidValue` and `CacheHandle` are imported as types from their owners' published contracts, as are `ConfigurationSettingDeclaration`, Policy's `Definition`, `SearchSourceProvider`, `ReportSource` and `SourceOwnerPort` in [Contributions](#contributions).
+
+For `content.verify`, `subject` is the record and revision that holds the markup, `audience` is the widest audience it will reach, and `digest` is the SHA-256 of the UTF-8 markup in lower-case hexadecimal.
 
 A port answer of `denied`, `unavailable` or `unknown`, an expired `validUntil`, or a value Events does not recognise is never positive. Events passes each call the caller's remaining deadline.
 
@@ -840,12 +842,19 @@ Reconciled against the providers' and consumers' published `CONTRACT.md` files (
 | `events` | Message Queue `ProducerTransport` | Producer `events`; `eventId`, type, `schemaVersion: 1`, times, outbox checkpoint; the adapter supplies `verifyCommitted` and `checkpoint` |
 | `policy` | Policy `registerDefinitions`, `evaluatePolicy` | Definition `events.event-transition`, outcomes `allow` and `refuse`, facts from `PolicyFacts`; only a resolved allow, or confirmed absence, permits |
 | `workflow` | Workflow `requestApproval`, `getOutcome` | Source binding from `ProcedureBinding`; only an approved, current outcome is `completed` |
-| `venue` | Facility `qualifySpace`, `listRestrictions` | `eligible` only with complete coverage of the interval; `capacityLimit` is site suitability |
+| `venue` (spaces) | Facility `qualifySpace`, `listRestrictions` | `eligible` only with complete coverage of the interval; `capacityLimit` is site suitability. See [Not yet resolvable](#not-yet-resolvable) |
+| `venue` (asset resources) | Asset `listRestrictions` | Permission `asset:read`; filter `state: 'active'` and `during` the interval, reading every page. Any restriction is `blocked`; a failure or coverage other than `complete` is `unknown`; otherwise `eligible`. Asset supplies no capacity limit, and allocation stays with Asset and Booking |
 | `venue` (place facts) | Location `getPlace` | Verifies the reference and supplies display facts; never a suitability claim |
 | `notices` | Notifications `submitNotice` | Purpose is the event type; idempotency key the notice `eventId`; recipients are the named audience; accepted custody is not delivery |
-| `connectors` | Integrations operation facet | Capabilities, submit, attempt read-back and reconcile; inbound verification is not yet published |
+| `connectors` (outbound) | Integrations qualified provider operation facet: `getOperationCapabilities`, `submitProviderOperation`, `getAttempt`, `reconcileAttempt` | A `verified` disposition is `committed` and `refused` is `rejected`; `pending` and `unknown` are read back. See [Not yet resolvable](#not-yet-resolvable) |
+| `connectors` (verification) | Integrations domain evidence delivery facet `getReceipt` | `verified` only when the evidence's connection, `remoteRef` and `remoteRevision` match, `assurance` is `verified` and `freshnessUntil` has not passed |
+| `content` | Content Security `getEligibility`, `requestAssessment` | See **Content Security** below |
 | `constraints` | Legal Compliance `holds`, `qualify` | Any current hold refuses disposal; restricted or unknown refuses processing |
 | `cache` | Caching `CacheHandle` | Namespace `events.display` |
+
+**Content Security.** `/adapters` exports `contentSecurityContent(service, options)`, which satisfies `content`. `options` supplies what only the host holds: the content format code, `applicabilityRef`, `disclosureRef` and a transfer grant for inspection. The material is the markup of `subject` at its revision, identified by `digest`, at stage `exposure` with the port's `audience`. The adapter calls `getEligibility` and, where evidence is `missing` or `stale`, `requestAssessment` with a `stream` inspection. `safe` is `true` only for a `satisfied`, complete, unflagged and `current` decision that has not expired; a flagged or incomplete decision is `false`, and an assessment still running is `unknown`.
+
+**Integrations evidence.** `/adapters` exports `eventsEvidenceDestination(runtime, { caller })`, which implements Integrations' `Destination.deliverEvidence` through `proposeExternalEventChange`; `caller` is the registered connector service, holding `events:integrate` and Integrations' `evidence.receive`. Events publishes operation `events.external-change`, `schemaVersion` `'1'`, whose `data` is `{ change, baseLocalRevision? }` with the types of `ExternalProposal`; `connection`, `remoteRef`, `remoteRevision` and `evidence` supply the other fields. Delivery needs a tenant scope with a group, `assurance` `verified` and unexpired `freshnessUntil`; anything else, and an unknown operation or schema, is `rejected`. `committed`, `pending` and `duplicate` dispositions are `accepted`, `conflict` is `conflict`, `stale` is `rejected`, and an uncertain outcome is returned as `unknown`.
 
 ### Consumers
 
@@ -855,16 +864,18 @@ Reconciled against the providers' and consumers' published `CONTRACT.md` files (
 
 **Search, Reporting, Privacy.** `contributions.sources` implements Search's `SearchSourceProvider` (permitted title, summary, category, date, place, locale and status only; withdrawal suppresses), Reporting's `ReportSource` (the measures of `queryMeasures`, with occurrences counted by start in a half-open period, changes by effective time, durations clipped to the period; no attendance, revenue or places) and Privacy's `SourceOwnerPort`.
 
-**Other consumers.** Checkout, Enrolment, Course, Assessment, Membership, Gaming and Subscription publish no Events-specific port. They call the queries above, link with `linkDomainReference` and consume events. Their contracts must conform to this one.
+**Checkout.** Events owns no offer, price, admission or commitment, so it is neither a proposal source nor a commitment owner for Checkout and receives no Checkout result. The owner of a ticket or place offer builds the proposal, referring to the Events occurrence and reading it through the queries above.
+
+**Other consumers.** Enrolment, Course, Assessment, Membership, Gaming and Subscription publish no Events-specific port. They call the queries above, link with `linkDomainReference` and consume events. Their contracts must conform to this one.
 
 ### Not yet resolvable
 
 | Item | What is missing | Until then |
 |---|---|---|
 | Attendance activity scope | `activitySource` passes no tenant or caller | The adapter reads under its registered service identity; Attendance must reject an `owningGroupId` outside the caller's tenant, or add an optional caller argument |
-| Facility, Asset and Location admission | Facility publishes only a Booking facet; Asset publishes no resource restriction read for Events; Location must admit Events as a caller | Venue-backed firm operations refuse `events.venue-unverified` |
-| Integrations inbound verification | Only a Booking-facing operation facet is published | External mode cannot activate |
-| Content Security and File Library verdicts | No published verification operation matching `content` and `media` | Rich content and attachments stay disabled |
+| Facility admission | Facility publishes `qualifySpace` and `listRestrictions` only in its Booking-facing facet and does not name Events as a caller | Space-backed firm operations refuse `events.venue-unverified` |
+| Integrations outbound admission | Provider operations are published only in the Booking-facing facet | External synchronisation cannot activate; verified inbound evidence is accepted |
+| Attachment verdicts | No published operation resolves a file reference to usability: File Library keeps no records, and Content Security needs the exact material facts | Attachments stay disabled |
 | IAM Integration combined ports | Published for other consumers | Host binds member ports as above |
 | Booking's dependency record | Booking lists the Events provider version as unpublished | Booking records this contract when it next changes |
 
