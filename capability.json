@@ -1,0 +1,361 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/events",
+  "version": "1.0.0-target",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Events",
+      "contractVersion": "1",
+      "interfaces": [
+        "event-definition",
+        "occurrence-lifecycle",
+        "event-publication",
+        "event-query",
+        "event-programme",
+        "event-restrictions",
+        "event-coordination",
+        "event-portability",
+        "event-reporting",
+        "event-changes",
+        "events-presentation",
+        "events-help",
+        "events-messages"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "IamIntegration",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "caller-resolution",
+        "access-decision-port"
+      ],
+      "purpose": "Trusted caller and resource access"
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "calendar-conversion"
+      ],
+      "purpose": "Event time and zone interpretation"
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Owned record identity"
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings",
+        "setting-declaration"
+      ],
+      "purpose": "Effective settings"
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe public error projection"
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable evidence custody"
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Sanitised diagnostics"
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Durable event custody"
+    },
+    {
+      "capability": "Location",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "place-read"
+      ],
+      "purpose": "Place facts for location-backed events"
+    },
+    {
+      "capability": "Facility",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "space-qualification"
+      ],
+      "purpose": "Facility constraints for firm scheduling",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Asset",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "resource-restrictions"
+      ],
+      "purpose": "Resource restrictions for firm scheduling",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "Governed transitions"
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Required where policy establishes a procedure"
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "Trigger for due work"
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "notice-intake"
+      ],
+      "purpose": "Delivery of notice intent"
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "provider-operation"
+      ],
+      "purpose": "External event authority",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "retention-coordination"
+      ],
+      "purpose": "Required where a personal-data obligation applies"
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Required where a legal obligation applies"
+    },
+    {
+      "capability": "ContentSecurity",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "content-verdict"
+      ],
+      "purpose": "Rich content",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "FileLibrary",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "file-reference"
+      ],
+      "purpose": "Attachments",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Advisory display cache"
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "ui-components"
+      ],
+      "purpose": "Selected screens"
+    },
+    {
+      "capability": "ThemeManager",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Selected screens",
+      "contractStatus": "unpublished"
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./adapters",
+    "./migrations",
+    "./testing",
+    "./nuxt",
+    "./presentation",
+    "./capability"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false,
+      "purpose": "Scoped application PostgreSQL"
+    },
+    {
+      "port": "resolveCaller",
+      "optional": true,
+      "purpose": "Server caller for HTTP and screens"
+    },
+    {
+      "port": "decide",
+      "optional": false,
+      "purpose": "Current access decision"
+    },
+    {
+      "port": "clock",
+      "optional": false,
+      "purpose": "Qualified time and calendar rules"
+    },
+    {
+      "port": "uuid",
+      "optional": false,
+      "purpose": "Identifiers"
+    },
+    {
+      "port": "configuration",
+      "optional": false,
+      "purpose": "Effective settings"
+    },
+    {
+      "port": "audit",
+      "optional": false,
+      "purpose": "Accountable evidence"
+    },
+    {
+      "port": "diagnostics",
+      "optional": false,
+      "purpose": "Diagnostics"
+    },
+    {
+      "port": "events",
+      "optional": false,
+      "purpose": "Event custody"
+    },
+    {
+      "port": "venue",
+      "optional": true,
+      "purpose": "Venue qualification; required for venue-backed events"
+    },
+    {
+      "port": "policy",
+      "optional": true,
+      "purpose": "Policy decisions; required for governed changes"
+    },
+    {
+      "port": "workflow",
+      "optional": true,
+      "purpose": "Procedure outcomes"
+    },
+    {
+      "port": "partners",
+      "optional": true,
+      "purpose": "Affected-owner coordination"
+    },
+    {
+      "port": "notices",
+      "optional": true,
+      "purpose": "Notice intent; required for reminders"
+    },
+    {
+      "port": "connectors",
+      "optional": true,
+      "purpose": "External authority"
+    },
+    {
+      "port": "constraints",
+      "optional": true,
+      "purpose": "Privacy and legal constraints"
+    },
+    {
+      "port": "content",
+      "optional": true,
+      "purpose": "Rich content verdicts"
+    },
+    {
+      "port": "media",
+      "optional": true,
+      "purpose": "Attachment verdicts"
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Advisory cache"
+    }
+  ],
+  "providesPorts": [],
+  "integration": {
+    "compose": "composeEvents",
+    "nuxtLayer": "@nuxt-layers/events/nuxt",
+    "migrations": "migrateEvents"
+  }
+}
